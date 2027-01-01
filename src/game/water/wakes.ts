@@ -1,9 +1,10 @@
+import { period } from "../environment/channel";
 import * as T from "three/webgpu";
-export type Boulder = { x: number; z: number; r: number };
+import type { Boulder } from "../environment/course";
 // A single world-space mask replaces a loop over all rocks per water fragment.
 // R is a broken bow wave, G is the V-shaped trail, B is contact darkening.
-export const wakeBounds = { width: 48, length: 192, left: -24, start: -174 };
-export function wakeMap(rocks: Boulder[]) {
+export const wakeBounds = { width: 48, length: period, left: -24, start: -198 };
+export function wakeMap(rocks: readonly Boulder[]) {
   const { width, length, left, start } = wakeBounds;
   const resolution = 8,
     columns = width * resolution,
@@ -13,11 +14,7 @@ export function wakeMap(rocks: Boulder[]) {
     const cx = (x - left) * resolution,
       cy = (z - start) * resolution,
       radius = r * resolution;
-    for (
-      let j = Math.max(0, Math.floor(cy - 5 * radius));
-      j < Math.min(rows, cy + 1.7 * radius);
-      j++
-    ) {
+    for (let j = Math.floor(cy - 5 * radius); j < cy + 1.7 * radius; j++) {
       for (
         let i = Math.max(0, Math.floor(cx - 2.7 * radius));
         i < Math.min(columns, cx + 2.7 * radius);
@@ -26,7 +23,7 @@ export function wakeMap(rocks: Boulder[]) {
         const dx = Math.abs((i - cx) / radius),
           dz = (j - cy) / radius,
           d = Math.hypot(dx, dz);
-        const k = (j * columns + i) * 4;
+        const k = (((j + rows) % rows) * columns + i) * 4;
         const bow = Math.exp(-11 * (d - 1.07) ** 2);
         const wake =
           dz < 0 ? Math.exp(-6 * (dx - 1 + dz * 0.25) ** 2 + dz * 0.55) : 0;
@@ -38,6 +35,7 @@ export function wakeMap(rocks: Boulder[]) {
     }
   }
   const map = new T.DataTexture(pixels, columns, rows);
+  map.wrapT = T.RepeatWrapping;
   map.minFilter = map.magFilter = T.LinearFilter;
   map.needsUpdate = true;
   return map;

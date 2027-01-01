@@ -127,7 +127,7 @@ export function Settings() {
       )}
       {tab === "Display" && (
         <>
-          {slider("sensitivity", "Scenic camera sensitivity")}
+          {slider("sensitivity", "Camera sensitivity")}
           {toggle("fps", "Show FPS")}
           {toggle("guide", "Show control hints")}
           {toggle("reduce", "Reduce menu motion")}
@@ -140,8 +140,7 @@ export function Settings() {
         className="primary"
         onClick={() => {
           usePrefs.setState(draft);
-          if (stats.getState().status === "ready")
-            stats.setState({ paused: draft.reduce });
+
           panel("");
         }}
       >

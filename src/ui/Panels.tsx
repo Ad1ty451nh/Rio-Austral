@@ -1,6 +1,14 @@
 import { useLayoutEffect, useRef } from "react";
-import { stats } from "../config";
-import { GateResults, control, Icon, panel, resume, Round } from "./controls";
+import { stats, cameraNames } from "../config";
+import {
+  TripStats,
+  GateResults,
+  control,
+  Icon,
+  panel,
+  resume,
+  Round,
+} from "./controls";
 import { Settings } from "./Settings";
 const destinations = [
   {
@@ -13,7 +21,7 @@ const destinations = [
   },
 ];
 export function Panels() {
-  const { panel: page, status, score, distance, notice } = stats();
+  const { panel: page, mode, free, status, score, distance, notice } = stats();
   const ref = useRef<HTMLDialogElement>(null);
   const paused = !page && status === "running",
     finished = !page && status === "finished";
@@ -106,20 +114,21 @@ export function Panels() {
         {page === "Controls" && (
           <>
             <p>
-              The current carries you forward. Pass between each pair of gold
-              markers to collect a gate.
+              {free
+                ? "Paddle in either direction. Release to drift to a stop."
+                : "In Free Kayaking, use W and S to paddle forward and backward. In Play, the current carries you through the gates."}
             </p>
             {[
               ["Steer", "A / D or ← / →"],
-              ["Boost / brake", "W / S or ↑ / ↓"],
+              [free ? "Forward / backward" : "Boost / brake", "W / S or ↑ / ↓"],
               ["Switch camera", "C"],
               ["Pause / resume", "Space or Esc"],
               ["Restart", "R"],
               ["Hide HUD", "H"],
-              ["Scenic orbit", "Drag or J / L"],
+              ["360° free look", "Drag or J / L"],
               ["Raise / lower camera", "I / K"],
               ["Look behind / center", "B / F"],
-              ["Scenic zoom", "Scroll or pinch"],
+              ["Camera zoom", "Scroll or pinch"],
             ].map(([a, b]) => (
               <div className="key" key={a}>
                 {a}
@@ -130,22 +139,46 @@ export function Panels() {
         )}
         {(paused || finished) && (
           <>
-            <GateResults />
-            <p className="summary">
-              {distance} m　·　{score} of 6 gates
-              {finished && score === 6 ? "　·　Perfect run" : ""}
-            </p>
+            {free ? (
+              <>
+                <TripStats />
+                <div className="caps">Camera</div>
+                <div
+                  role="group"
+                  aria-label="Camera"
+                  className="presets cameras"
+                >
+                  {cameraNames.map((name, index) => (
+                    <button
+                      key={name}
+                      aria-pressed={mode === index}
+                      onClick={() => stats.setState({ mode: index })}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <GateResults />
+                <p className="summary">
+                  {distance} m　·　{score} of 6 gates
+                  {finished && score === 6 ? "　·　Perfect run" : ""}
+                </p>
+              </>
+            )}
             <button
               className="primary"
               onClick={paused ? resume : () => control("Enter")}
             >
-              {paused ? "Resume run" : "Run again"}
+              {paused ? (free ? "Resume kayaking" : "Resume run") : "Run again"}
               <Icon name="arrow" />
             </button>
             {paused && (
               <>
                 <button className="line" onClick={() => control("KeyR")}>
-                  Restart run
+                  {free ? "Restart session" : "Restart run"}
                 </button>
                 <button className="line" onClick={() => panel("Settings")}>
                   Settings

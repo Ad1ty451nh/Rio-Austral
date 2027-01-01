@@ -1,6 +1,9 @@
-import { stats, usePrefs } from "../config";
+import { dispatch, control } from "../browser/controller";
+export { control };
+import { cameraNames, stats, usePrefs } from "../config";
 import { unlock } from "../game/audio";
 export const paths = {
+  waves: "M2 7q3-3 6 0t6 0t8 0M2 12q3-3 6 0t6 0t8 0M2 17q3-3 6 0t6 0t8 0",
   mountain: "M1 19 9 6l3 5 5-8 7 16M6 19l6-8 5 8M1 22q5-2 11 0t12 0",
   arrow: "M3 12h17m-7-7 7 7-7 7",
   map: "M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15",
@@ -32,21 +35,14 @@ export function Icon({ name }: { name: keyof typeof paths }) {
     </svg>
   );
 }
-export function control(code: string, down = true) {
-  window.dispatchEvent(
-    new CustomEvent("river-control", { detail: { code, down } }),
-  );
-}
 export const panel = (name: ReturnType<typeof stats.getState>["panel"]) => {
   unlock();
-  stats.setState((s) => ({
-    panel: name,
-    paused: s.status === "running" ? true : s.paused,
-  }));
+  if (stats.getState().status === "running") dispatch("pause");
+  stats.setState({ panel: name });
 };
 export function resume() {
   unlock();
-  stats.setState({ paused: false, panel: "" });
+  dispatch("resume");
 }
 export function mute() {
   unlock();
@@ -109,57 +105,109 @@ export function GateResults() {
     </div>
   );
 }
+
+export function TripStats() {
+  const { elapsed, distance } = stats();
+  const duration = [
+    Math.floor(elapsed / 3600),
+    Math.floor(elapsed / 60) % 60,
+    elapsed % 60,
+  ]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+  return (
+    <dl className="trip">
+      <div>
+        <dt>Time elapsed</dt>
+        <dd>{duration}</dd>
+      </div>
+      <div>
+        <dt>Distance travelled</dt>
+        <dd>{distance.toFixed(1)} m</dd>
+      </div>
+    </dl>
+  );
+}
+function CameraSwitch() {
+  const mode = stats((s) => s.mode);
+  return (
+    <button
+      className="chip"
+      aria-label="Change camera"
+      aria-keyshortcuts="C"
+      title={
+        cameraNames[mode] +
+        " · Switch to " +
+        cameraNames[(mode + 1) % cameraNames.length] +
+        " (C)"
+      }
+      onClick={(e) => {
+        control("KeyC");
+        e.currentTarget.blur();
+      }}
+    >
+      <Icon name="camera" />
+      {cameraNames[mode]} · C
+    </button>
+  );
+}
 export function Hud() {
-  const { mode, distance, score, results } = stats(),
+  const { free, mode, distance, score, results } = stats(),
     guide = usePrefs((s) => s.guide);
   return (
     <>
-      {results.length > 0 && distance - results.length * 21 < 5 && (
-        <div key={results.length} role="status" className="gate">
-          {results.at(-1) ? "✓" : "×"}　Gate {results.length}{" "}
-          {results.at(-1) ? "cleared" : "missed"}
-        </div>
-      )}
-      <footer>
-        <div className="meter">
-          <span className="caps">
-            {distance} / 140 m　·　{score} / 6 gates
-          </span>
-          <progress aria-label="Run distance" value={distance} max={140} />
-        </div>
-        {guide && (
-          <div className="tips">
-            {mode === 2
-              ? "Drag 360°　 B  Look back　 F  Center"
-              : "A D  Steer　 W  Boost　 S  Brake"}
+      {free ? (
+        <header>
+          <TripStats />
+          <div className="row">
+            <CameraSwitch />
+            <Round name="pause" title="Pause" click={() => dispatch("pause")} />
           </div>
-        )}
-        <div className="row">
-          <button
-            className="chip"
-            aria-label="Change camera"
-            onClick={(e) => {
-              control("KeyC");
-              e.currentTarget.blur();
-            }}
-          >
-            <Icon name="camera" />
-            {["Chase", "Bow", "Scenic"][mode]} · C
-          </button>
-          <Round name="restart" title="Restart" click={() => control("KeyR")} />
-          <Round
-            name="pause"
-            title="Pause"
-            click={() => stats.setState({ paused: true })}
-          />
-        </div>
-      </footer>
+        </header>
+      ) : (
+        <>
+          {results.length > 0 && distance - results.length * 21 < 5 && (
+            <div key={results.length} role="status" className="gate">
+              {results.at(-1) ? "✓" : "×"}　Gate {results.length}{" "}
+              {results.at(-1) ? "cleared" : "missed"}
+            </div>
+          )}
+          <footer>
+            <div className="meter">
+              <span className="caps">
+                {distance} / 140 m　·　{score} / 6 gates
+              </span>
+              <progress aria-label="Run distance" value={distance} max={140} />
+            </div>
+            {guide && (
+              <div className="tips">
+                {mode === 2
+                  ? "Drag 360°　 B  Look back　 F  Center"
+                  : "A D  Steer　 W  Boost　 S  Brake　 Drag 360°"}
+              </div>
+            )}
+            <div className="row">
+              <CameraSwitch />
+              <Round
+                name="restart"
+                title="Restart"
+                click={() => control("KeyR")}
+              />
+              <Round
+                name="pause"
+                title="Pause"
+                click={() => dispatch("pause")}
+              />
+            </div>
+          </footer>
+        </>
+      )}
       <div className="touch">
         {[
           ["KeyA", "←", "Left"],
           ["KeyD", "→", "Right"],
-          ["KeyS", "−", "Brake"],
-          ["KeyW", "+", "Boost"],
+          ["KeyS", free ? "↓" : "−", free ? "Paddle backward" : "Brake"],
+          ["KeyW", free ? "↑" : "+", free ? "Paddle forward" : "Boost"],
         ].map(([code, text, name]) => (
           <button
             className="round"

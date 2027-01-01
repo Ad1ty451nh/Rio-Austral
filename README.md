@@ -1,6 +1,14 @@
 # Río Austral · Valle Escondido
 
-Phase 4 performance and visual update. Choose Play or open Destinations for the Valle Escondido preview. Start a 140 m fictional arcade run and pass through six pairs of gold markers. W boosts, S brakes, A and D steer, C switches between Chase, Bow and Scenic, Space pauses and R restarts. Arrow keys also work. Kayak controls stay active in all three views. Sound begins on interaction.
+## Free Kayaking
+
+Choose **Free Kayaking** on the main menu. Start still, paddle forward with W or ↑ and backward with S or ↓. A and D steer. Release to glide to a stop. On touchscreens use the arrow buttons. Click the labeled camera switch or press C to cycle through Chase, Bow and Scenic. You can also select a camera directly while paused. Press H to hide the display. Space or Escape pauses, R restarts the session, and Main menu leaves it.
+
+The river repeats every 432 m in either direction. Active time includes rest stops and excludes pauses. Distance follows the kayak's path, including sideways and backward movement. Both statistics reset when you start a new session.
+
+## Gate run
+
+ Choose Play or open Destinations for the Valle Escondido preview. Start a 140 m fictional arcade run and pass through six pairs of gold markers. W boosts, S brakes, A and D steer, C switches between Chase, Bow and Scenic, Space pauses and R restarts. Arrow keys also work. Kayak controls stay active in all three views. Sound begins on interaction.
 
 ## Local use
 
@@ -23,7 +31,7 @@ See ARCHITECTURE.md for design decisions, ASSETS.md for provenance and ROADMAP.m
 
 ## Exploring the scene
 
-Press C twice from Chase for Scenic. Drag horizontally to orbit through 360° or vertically to change elevation. Use J and L to orbit, I and K to change elevation, B to look behind or return forward, and F or double-click to reset. Scroll or pinch to zoom. Settings → Display adjusts rotation sensitivity. WASD, the arrow keys and the on-screen movement buttons still steer, boost and brake. Hold S to slow to a stop for sightseeing. H hides the HUD and dragging keeps it hidden.
+Every camera supports 360° free look in both modes. Chase orbits close to the kayak, Bow looks around from the seat and Scenic offers a wider orbit. Drag or use J/L to turn and I/K to tilt. B toggles the rear view. F or double-click resets the view. Scroll or pinch to zoom. Adjust camera sensitivity under Settings → Display. Movement stays active while looking around, including when H hides the HUD.
 
 ## Browser verification
 

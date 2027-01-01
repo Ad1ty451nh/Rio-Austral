@@ -1,9 +1,11 @@
+import { chunks, largeStones } from "./course";
 import { grass } from "./grass";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import * as T from "three/webgpu";
 import {
   attribute,
   cameraPosition,
+  modelPosition,
   normalize,
   vec2,
   texture,
@@ -12,14 +14,14 @@ import {
   vec3,
 } from "three/tsl";
 import { center, width, slope, seed } from "./channel";
-import type { Profile } from "../../config";
+import type { Profile } from "../rendering/profile";
 const colors = ["#5a6056", "#77786f", "#8b887b", "#454944", "#b2ab96"];
 function surface(noise: T.Texture, ground = false) {
   const mat = new T.MeshStandardNodeMaterial({
     roughness: 0.96,
     vertexColors: ground,
   });
-  const coord = positionWorld.xz.add(positionWorld.yy.mul(0.66));
+  const coord = positionLocal.xz.add(positionLocal.yy.mul(0.66));
   const grain = texture(noise, coord.mul(0.53)).b;
   const grit = texture(noise, coord.mul(1.81)).r;
   const veins = texture(noise, coord.mul(0.16)).b;
@@ -63,7 +65,6 @@ export function banks(
 ) {
   const meadow = grass(p.density);
   const random = seed(578);
-  const boulders: { x: number; z: number; r: number }[] = [];
   const terrain = surface(noise, true),
     stone = surface(noise);
   const leaves = new T.MeshBasicNodeMaterial({
@@ -75,7 +76,9 @@ export function banks(
   // Rotate around that trunk on the GPU for both direct and reflected views.
   const trunk = attribute("trunkX", "float");
   const offset = positionLocal.x.sub(trunk);
-  const toEye = normalize(cameraPosition.xz.sub(vec2(trunk, positionLocal.z)));
+  const toEye = normalize(
+    cameraPosition.xz.sub(vec2(trunk, positionLocal.z.add(modelPosition.z))),
+  );
   leaves.positionNode = vec3(
     trunk.add(offset.mul(toEye.y)),
     positionLocal.y,
@@ -104,17 +107,18 @@ export function banks(
   });
   const obj = new T.Object3D();
   // Build the upstream sections last to preserve all downstream random sequences.
-  for (const chunk of [0, 1, 2, 3, 4, 5, 6, 7, -1, -2, -3, -4, -5, -6]) {
+  for (const chunk of chunks) {
+    const stones = largeStones(chunk);
     const start = 18 - chunk * 27;
     const lod = new T.LOD();
     lod.name = "bank";
     lod.position.z = start - 13.5;
     scene.add(lod);
-    for (let detail = chunk < -2 ? 1 : 0; detail < 2; detail++) {
+    for (let detail = 0; detail < 2; detail++) {
       const group = new T.Group();
       group.position.z = -lod.position.z;
       lod.addLevel(group, detail ? 42 : 0);
-      if (!detail && chunk < 7 && chunk >= -1) group.add(meadow(start));
+      if (!detail) group.add(meadow(start));
       const count = detail ? 24 : 48;
       for (const side of [-1, 1]) {
         const geo = new T.PlaneGeometry(1, 1, count, count),
@@ -149,12 +153,12 @@ export function banks(
           192 * 6,
           370 * 6,
           370 * 6 + 510 * 9,
-          370 * 6 + 596 * 9,
+          0,
         ][k];
         for (let sample = 0; sample < skip; sample++) rng();
 
         const total = Math.floor(
-          [88, 56, 84, 210, 510, 86, 18][k] *
+          [88, 56, 84, 210, 510, 86, stones.length][k] *
             (tree ? p.density : 1) *
             (detail ? (k === 4 ? 0 : 0.72) : 1),
         );
@@ -169,6 +173,19 @@ export function banks(
           : null;
         if (pivots) batch.geometry.setAttribute("trunkX", pivots);
         for (let i = 0; i < total; i++) {
+          if (k === 6) {
+            const s = stones[i];
+            obj.position.set(s.x, s.y + s.size * 0.11, s.z);
+            obj.scale.set(s.size * 1.25, s.height, s.size);
+            obj.rotation.set(s.rx, s.ry, s.rz);
+            obj.updateMatrix();
+            batch.setMatrixAt(i, obj.matrix);
+            batch.setColorAt(
+              i,
+              new T.Color(colors[Math.floor(s.tint * colors.length)]),
+            );
+            continue;
+          }
           // Ultra adds foliage after High without reusing the next species' sequence.
           if (tree && i === [74, 47, 71, 178][k])
             rng = seed(17001 + chunk * 4 + k);
@@ -178,7 +195,7 @@ export function banks(
             ? k === 3
               ? 1.65 + rng() * 6
               : 3.8 + Math.pow(rng(), 1.4) * 37
-            : rng() * 5 - (k === 6 ? 2.4 : 1.3);
+            : rng() * 5 - 1.3;
           const x = center(z) + side * (width(z) + d),
             y = slope(d, z, side);
           let color;
@@ -193,18 +210,10 @@ export function banks(
             pivots!.setX(i, x);
             color = new T.Color().setScalar(0.37 + rng() * 0.57);
           } else {
-            const size = [0.06, 0.32, 1.05][k - 4] * (0.45 + rng() * 1.48);
+            const size = [0.06, 0.32][k - 4] * (0.45 + rng() * 1.48);
             obj.position.set(x, y + size * 0.11, z);
             obj.scale.set(size * 1.25, size * (0.55 + rng() * 0.53), size);
-            if (
-              !detail &&
-              k === 6 &&
-              z > -155 &&
-              z < 10 &&
-              y > -size * 0.58 &&
-              y < 0.2
-            )
-              boulders.push({ x, z, r: size * 0.98 });
+
             obj.rotation.set(rng() * 0.45, rng() * 6, rng() * 0.62);
             color = new T.Color(colors[Math.floor(rng() * colors.length)]);
           }
@@ -221,5 +230,4 @@ export function banks(
     }
   }
   for (const card of cards) card.dispose();
-  return boulders;
 }

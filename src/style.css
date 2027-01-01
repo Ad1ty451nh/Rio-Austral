@@ -740,3 +740,131 @@ a {
 #view canvas.orbit:active {
   cursor: grabbing;
 }
+
+.home .free-play {
+  color: var(--mint);
+}
+.roam {
+  background: none;
+  padding: clamp(14px, 2.5vw, 36px);
+}
+.trip {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.roam .trip {
+  border-radius: 16px;
+  padding: 11px 18px;
+  background: rgba(4, 28, 32, 0.58);
+  backdrop-filter: blur(9px);
+  box-shadow: inset 0 0 0 1px #ffffff20;
+}
+.trip div + div {
+  border-left: 1px solid #ffffff42;
+  padding-left: 16px;
+}
+.trip dt {
+  margin: 0;
+  font: 500 11px/1.3 system-ui;
+  color: #d1f9e8;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+}
+.trip dd {
+  font-size: 17px;
+  line-height: 1.35;
+  margin: 2px 0 0;
+  font-weight: 500;
+  color: white;
+}
+.sheet .trip {
+  margin: 22px 0 30px;
+}
+.roam .touch {
+  bottom: 8%;
+}
+@media (max-width: 500px) {
+  .roam .trip {
+    padding: 9px 11px;
+  }
+  .trip {
+    gap: 10px;
+  }
+  .trip div + div {
+    padding-left: 10px;
+  }
+  .trip dt {
+    font-size: 10px;
+  }
+  .trip dd {
+    font-size: 14px;
+  }
+  .roam .row {
+    gap: 5px;
+  }
+  .roam header {
+    gap: 6px;
+  }
+  .roam .round:not(.touch button) {
+    width: 36px;
+    height: 36px;
+  }
+}
+.cameras {
+  margin: 8px 0 20px;
+}
+.roam .chip {
+  white-space: nowrap;
+  min-width: 102px;
+}
+@media (max-width: 435px) {
+  .roam header {
+    align-items: flex-start;
+  }
+  .roam .row {
+    align-items: flex-end;
+    flex-direction: column-reverse;
+  }
+}
+@media (max-width: 370px) {
+  .roam .chip {
+    min-width: 0;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .roam .trip {
+    padding: 8px;
+  }
+  .roam .trip dt {
+    font-size: 9px;
+  }
+}
+@media (max-height: 720px) {
+  .home nav {
+    padding-bottom: 4vh;
+  }
+  .home h1 {
+    margin-bottom: 16px;
+  }
+  .home .nav {
+    min-height: 35px;
+  }
+}
+@media (max-height: 450px) {
+  .home nav {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    column-gap: 18px;
+    padding-bottom: 38px;
+  }
+  .home h1 {
+    grid-column: span 2;
+  }
+  .home .play {
+    min-height: 38px;
+  }
+}

@@ -1,3 +1,4 @@
+import { dispatch } from "./browser/controller";
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
 import { stats, usePrefs } from "./config";
@@ -25,6 +26,13 @@ function Home() {
         </h1>
         <button className="primary play" onClick={() => control("Enter")}>
           Play <Icon name="arrow" />
+        </button>
+        <button
+          className="nav free-play"
+          onClick={() => control("FreeKayaking")}
+        >
+          <Icon name="waves" />
+          Free Kayaking
         </button>
         <button className="nav" onClick={() => panel("Destinations")}>
           <Icon name="map" />
@@ -54,7 +62,16 @@ function Home() {
 }
 function App() {
   const ref = useRef<HTMLDivElement>(null);
-  const { status, paused, ready, error, fps, panel: page, notice } = stats(),
+  const {
+      status,
+      free,
+      paused,
+      ready,
+      error,
+      fps,
+      panel: page,
+      notice,
+    } = stats(),
     p = usePrefs();
   const tap = useRef<{ x: number; y: number } | null>(null);
   const [hidden, hide] = useState(false);
@@ -64,7 +81,7 @@ function App() {
     let stop: (() => void) | undefined,
       closed = false;
     stats.setState({ ready: false, error: "", fps: 0 });
-    import("./game/core")
+    import("./browser/runtime")
       .then((m) => m.start(ref.current!))
       .then((dispose) => {
         if (closed) dispose();
@@ -86,12 +103,12 @@ function App() {
         return;
       if (e.key === "Escape" && !home) {
         e.preventDefault();
-        stats.setState({ paused: true });
+        dispatch("pause");
         return;
       }
       if (e.key === " " && !home && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
-        stats.setState({ paused: true });
+        dispatch("pause");
       }
       if (e.code === "KeyH" && !home) hide((x) => !x);
     };
@@ -122,44 +139,46 @@ function App() {
         }}
       />
       {ready && !hidden && !overlay && (
-        <main className={home ? "home" : "run"}>
-          <header>
-            <div className="brand">
-              <Icon name="mountain" />
-              <span className="caps">
-                {home ? "Patagonia　/　Chile" : "Río Austral"}
-              </span>
-            </div>
-            <div className="row">
-              {p.fps && !(home && paused) && (
-                <small>
-                  <i />
-                  {fps || "—"} FPS
-                </small>
-              )}
-              <Round
-                name={p.muted ? "mute" : "sound"}
-                title={p.muted ? "Unmute" : "Mute"}
-                click={mute}
-              />
-              {!home && (
+        <main className={home ? "home" : free ? "run roam" : "run"}>
+          {!free && (
+            <header>
+              <div className="brand">
+                <Icon name="mountain" />
+                <span className="caps">
+                  {home ? "Patagonia　/　Chile" : "Río Austral"}
+                </span>
+              </div>
+              <div className="row">
+                {p.fps && !(home && p.reduce) && (
+                  <small>
+                    <i />
+                    {fps || "—"} FPS
+                  </small>
+                )}
                 <Round
-                  name="settings"
-                  title="Settings"
-                  click={() => panel("Settings")}
+                  name={p.muted ? "mute" : "sound"}
+                  title={p.muted ? "Unmute" : "Mute"}
+                  click={mute}
                 />
-              )}
-              {document.fullscreenEnabled && (
-                <Round
-                  name="fullscreen"
-                  title="Fullscreen"
-                  click={fullscreen}
-                />
-              )}
-            </div>
-          </header>
+                {!home && (
+                  <Round
+                    name="settings"
+                    title="Settings"
+                    click={() => panel("Settings")}
+                  />
+                )}
+                {document.fullscreenEnabled && (
+                  <Round
+                    name="fullscreen"
+                    title="Fullscreen"
+                    click={fullscreen}
+                  />
+                )}
+              </div>
+            </header>
+          )}
           {home ? <Home /> : <Hud />}
-          {notice && <output className="notice">{notice}</output>}
+          {!free && notice && <output className="notice">{notice}</output>}
         </main>
       )}
       {overlay && ready && <Panels />}

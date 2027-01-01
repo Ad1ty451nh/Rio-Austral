@@ -1,11 +1,12 @@
+import type { Course } from "../environment/course";
 import * as T from "three/webgpu";
 import { texture, uv as surfaceUV, vec3, mix, smoothstep } from "three/tsl";
 import { banks } from "../environment/banks";
 import { river } from "../water/river";
 import { wakeMap } from "../water/wakes";
-import { seed } from "../environment/channel";
-import type { Profile } from "../../config";
-export async function valle(scene: T.Scene, p: Profile) {
+import { seed, nearestZ } from "../environment/channel";
+import type { Profile } from "../rendering/profile";
+export async function valle(scene: T.Scene, p: Profile, course: Course) {
   const loader = new T.TextureLoader();
   const [sky, trees, noise] = await Promise.all(
     ["andes", "trees", "current"].map((n) =>
@@ -50,7 +51,8 @@ export async function valle(scene: T.Scene, p: Profile) {
   sun.shadow.normalBias = 0.045;
   sun.shadow.bias = -0.0003;
   scene.add(sun, sun.target, new T.HemisphereLight(0xdfefff, 0xaaa17c, 1.54));
-  const rocks = banks(scene, trees, noise, p);
+  const rocks = course.rocks;
+  banks(scene, trees, noise, p);
   const wakes = wakeMap(rocks);
   let shadowZ = 0;
   sun.shadow.autoUpdate = false;
@@ -64,7 +66,7 @@ export async function valle(scene: T.Scene, p: Profile) {
       transparent: true,
       opacity: 0.68,
     }),
-    120,
+    Math.max(120, rocks.length * 2),
   );
   drops.frustumCulled = false;
   drops.layers.set(1);
@@ -86,14 +88,14 @@ export async function valle(scene: T.Scene, p: Profile) {
   return {
     rocks,
     water,
-    update(t: number, c: T.PerspectiveCamera, scenic: boolean) {
+    update(t: number, c: T.PerspectiveCamera, bothWays: boolean) {
       if (Math.abs(c.position.z - shadowZ) > 14) {
         shadowZ = c.position.z;
         sun.position.z = shadowZ - 31;
         sun.target.position.z = shadowZ - 12;
         sun.shadow.needsUpdate = true;
       }
-      water.update(t, c.position.z, scenic);
+      water.update(t, c.position.z, bothWays);
       mountain.position.copy(c.position);
       mountain.rotation.y = 0.16;
       spray.forEach((s, i) => {
@@ -103,7 +105,7 @@ export async function valle(scene: T.Scene, p: Profile) {
           m.makeTranslation(
             s.x + s.side * f * 0.36,
             4 * s.h * f * (1 - f),
-            s.z - f * 0.8,
+            nearestZ(s.z, c.position.z) - f * 0.8,
           ),
         );
       });

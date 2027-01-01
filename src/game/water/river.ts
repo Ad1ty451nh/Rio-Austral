@@ -19,31 +19,38 @@ import {
   float,
 } from "three/tsl";
 import { wakeBounds } from "./wakes";
-import { center, width } from "../environment/channel";
-import type { Profile } from "../../config";
+import { center, width, period } from "../environment/channel";
+import type { Profile } from "../rendering/profile";
 export function river(map: T.Texture, p: Profile, wakes: T.Texture) {
   const boat = uniform(new T.Vector4(0, 0, 0, 0)),
     clock = uniform(0),
     mat = new T.MeshBasicNodeMaterial();
-  const nearZ = 180,
-    farZ = -196,
+  const nearZ = period,
+    farZ = -period,
     spanZ = nearZ - farZ;
   const across = Math.ceil(p.grid * 0.56),
-    rows = Math.ceil((p.grid * 4 * spanZ) / 214);
+    rows = 2 * Math.ceil((p.grid * 4 * period) / 214);
   const geo = new T.PlaneGeometry(1, 1, across, rows);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const z = nearZ - geo.attributes.uv.getY(i) * spanZ;
     pos.setXYZ(i, center(z) + pos.getX(i) * 2 * (width(z) + 2), 0, z);
   }
+  // Fit whole wave and noise cycles to the river so rebasing preserves water detail.
+  const cycles = (rate: number) => Math.round(rate * period) / period;
+  const angular = (rate: number) => cycles(rate / (2 * Math.PI)) * 2 * Math.PI;
   const a = positionLocal.x,
     b = positionLocal.z;
   mat.positionNode = positionLocal.add(
     vec3(
       0,
-      sin(b.mul(1.9).add(a).add(clock.mul(1.7)))
+      sin(b.mul(angular(1.9)).add(a).add(clock.mul(1.7)))
         .mul(0.046)
-        .add(sin(b.mul(3.2).sub(a.mul(1.6)).add(clock.mul(2.7))).mul(0.028)),
+        .add(
+          sin(b.mul(angular(3.2)).sub(a.mul(1.6)).add(clock.mul(2.7))).mul(
+            0.028,
+          ),
+        ),
       0,
     ),
   );
@@ -51,13 +58,16 @@ export function river(map: T.Texture, p: Profile, wakes: T.Texture) {
     t = clock;
   const one = texture(
     map,
-    q.mul(vec2(0.074, 0.13)).add(vec2(t.mul(0.012), t.mul(0.115))),
+    q.mul(vec2(0.074, cycles(0.13))).add(vec2(t.mul(0.012), t.mul(0.115))),
   );
   const two = texture(
     map,
-    q.mul(vec2(0.19, 0.36)).add(vec2(t.mul(-0.024), t.mul(0.26))),
+    q.mul(vec2(0.19, cycles(0.36))).add(vec2(t.mul(-0.024), t.mul(0.26))),
   );
-  const fine = texture(map, q.mul(vec2(0.49, 0.79)).add(vec2(0, t.mul(0.53))));
+  const fine = texture(
+    map,
+    q.mul(vec2(0.49, cycles(0.79))).add(vec2(0, t.mul(0.53))),
+  );
   const tilt = one.rg
     .sub(0.5)
     .mul(0.34)
@@ -109,7 +119,7 @@ export function river(map: T.Texture, p: Profile, wakes: T.Texture) {
     .mul(0.68)
     .add(0.075);
   const edge = uv().x.sub(0.5).abs().mul(2);
-  const bed = texture(map, q.mul(0.51).add(tilt.mul(0.32))).b;
+  const bed = texture(map, q.mul(cycles(0.51)).add(tilt.mul(0.32))).b;
   const depth = smoothstep(0.45, 0.93, edge.add(one.b.sub(0.5).mul(0.22)));
   const shallows = vec3(0.135, 0.47, 0.34).mul(bed.add(0.47));
   const hullShadow = float(1).sub(
@@ -154,7 +164,7 @@ export function river(map: T.Texture, p: Profile, wakes: T.Texture) {
       camera.layers.enable(1);
       mirror.reflector.getVirtualCamera(camera).layers.set(0);
     },
-    update(seconds: number, cameraZ: number, scenic: boolean) {
+    update(seconds: number, cameraZ: number, bothWays: boolean) {
       clock.value = seconds;
       // PlaneGeometry stores the farthest edge first. Cull entire index rows.
       const reach = Math.min(155, p.range + 26);
@@ -164,7 +174,7 @@ export function river(map: T.Texture, p: Profile, wakes: T.Texture) {
       );
       const end = Math.min(
         rows,
-        Math.ceil(((cameraZ + (scenic ? reach : 10) - farZ) * rows) / spanZ),
+        Math.ceil(((cameraZ + (bothWays ? reach : 10) - farZ) * rows) / spanZ),
       );
       geo.setDrawRange(begin * 6 * across, (end - begin) * 6 * across);
     },

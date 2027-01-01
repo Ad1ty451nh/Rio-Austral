@@ -1,3 +1,4 @@
+import { nearestZ } from "../environment/channel";
 import * as T from "three/webgpu";
 import { seed } from "../environment/channel";
 
@@ -53,7 +54,7 @@ export function paddleSpray(scene: T.Scene) {
       }
       drops.visible = true;
     },
-    update(dt: number) {
+    update(dt: number, boatZ: number) {
       if (!drops.visible || dt === 0) return;
       let active = 0;
       for (const d of water) {
@@ -61,7 +62,7 @@ export function paddleSpray(scene: T.Scene) {
         d.vy -= 9.8 * dt;
         d.y += d.vy * dt;
         d.x += d.vx * dt;
-        d.z += d.vz * dt;
+        d.z = nearestZ(d.z + d.vz * dt, boatZ);
         if (d.y < 0) {
           d.size = 0;
           continue;
